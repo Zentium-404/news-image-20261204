@@ -5,19 +5,19 @@ from shutil import copyfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUTPUT_DIR = "/output"
-OUTPUT_PATH = os.path.join(OUTPUT_DIR, "entry.png")
 
 
 def main():
     os.makedirs(OUTPUT_DIR, exist_ok=True)
+    entry = os.path.join(HERE, "entry.png")
+    dest = os.path.join(OUTPUT_DIR, "entry.png")
     try:
         import render
 
-        entry = os.path.join(HERE, "entry.png")
         render.render_to(entry)
-        copyfile(entry, OUTPUT_PATH)
+        copyfile(entry, dest)
     except Exception:
-        copyfile(os.path.join(HERE, "entry.png"), OUTPUT_PATH)
+        copyfile(entry, dest)
 
 
 if __name__ == "__main__":

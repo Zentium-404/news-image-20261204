@@ -1,7 +1,8 @@
 """Draw the WORLD NEWS picture of the day for Friday, 4 December 2026.
 
-Deterministic, offline Pillow rendering: 1024x1024 PNG, 3 columns x 17 rows
-of story cells. Running this file directly writes entry.png beside it.
+Deterministic, offline Pillow rendering: a 1024x1024 PNG laid out as a
+3-column x 17-row grid of 49 story cells. Running this module as a script
+writes entry.png beside it.
 """
 
 import os
@@ -12,15 +13,15 @@ CANVAS = 1024
 GRID_LEFT = 20
 GRID_RIGHT = 1004
 GRID_TOP = 100
-GRID_BOTTOM = 998
+GRID_BOTTOM = 992
 COLS = 3
 ROWS = 17
 
 BG = (16, 20, 24)
 ALT = (20, 25, 31)
 GRID = (30, 36, 43)
-TEXT = (232, 235, 238)
-BODY = (216, 221, 226)
+TEXT = (238, 241, 244)
+BODY = (214, 219, 224)
 MUTED = (138, 145, 153)
 ACCENT = (232, 86, 63)
 BLUE = (94, 122, 153)
@@ -28,16 +29,18 @@ CHIP_BG = (35, 42, 50)
 CHIP_TEXT = (184, 192, 200)
 WHITE = (255, 255, 255)
 
-CHIP_H = 14
+CHIP_H = 13
 CHIP_GAP = 4
 CHIP_PAD = 4
-LINE_H = 15
+LINE_H = 13
 
 FONT_DIRS = (
     "/usr/share/fonts/truetype/dejavu",
     "/usr/share/fonts/dejavu",
     "/usr/share/fonts/TTF",
+    "/usr/local/share/fonts",
     "/Library/Fonts",
+    "/System/Library/Fonts",
 )
 
 STORIES = [
@@ -93,10 +96,6 @@ STORIES = [
 ]
 
 _font_cache = {}
-
-
-def _font_path(name):
-    return os.path.join(FONT_DIRS[0], name) if os.path.isdir(FONT_DIRS[0]) else name
 
 
 def _font(size, bold=False):
@@ -157,10 +156,9 @@ def _wrap(text, font, max_width, max_lines=2):
             break
     if not candidate:
         candidate = remaining
-    candidate = candidate.rstrip()
     while candidate and _text_width(font, candidate + suffix) > max_width:
         candidate = candidate[:-1].rstrip()
-    kept.append(candidate + suffix)
+    kept.append(candidate.rstrip() + suffix)
     return kept
 
 
@@ -172,6 +170,9 @@ def _chip(draw, x, y, text, font, fill, text_fill):
 
 
 def render_to(path="entry.png"):
+    if len(STORIES) > ROWS * COLS:
+        raise ValueError("too many stories for the grid size")
+
     image = Image.new("RGB", (CANVAS, CANVAS), BG)
     draw = ImageDraw.Draw(image)
 
@@ -179,7 +180,7 @@ def render_to(path="entry.png"):
     date_font = _font(18, bold=True)
     subtitle_font = _font(11)
     chip_font = _font(9, bold=True)
-    body_font = _font(13)
+    body_font = _font(12)
     footer_font = _font(10)
 
     cell_w = (GRID_RIGHT - GRID_LEFT) / COLS
@@ -198,19 +199,19 @@ def render_to(path="entry.png"):
         y = int(round(GRID_TOP + row * cell_h))
         draw.line([GRID_LEFT, y, GRID_RIGHT, y], fill=GRID, width=1)
 
-    draw.text((GRID_LEFT + 8, 18), "WORLD NEWS", font=title_font, fill=TEXT)
-    draw.text((GRID_RIGHT - 8, 24), "Friday, 4 December 2026", font=date_font, fill=WHITE, anchor="ra")
-    draw.text((GRID_RIGHT - 8, 52), "The day in 49 stories", font=subtitle_font, fill=MUTED, anchor="ra")
+    draw.text((GRID_LEFT + 8, 16), "WORLD NEWS", font=title_font, fill=TEXT)
+    draw.text((GRID_RIGHT - 8, 22), "Friday, 4 December 2026", font=date_font, fill=WHITE, anchor="ra")
+    draw.text((GRID_RIGHT - 8, 50), "The day in 49 stories", font=subtitle_font, fill=MUTED, anchor="ra")
     draw.line([GRID_LEFT + 8, 91, GRID_RIGHT - 8, 91], fill=ACCENT, width=2)
 
     inner_width = int(cell_w - 16)
-    for index, story in enumerate(STORIES[: ROWS * COLS]):
+    for index, story in enumerate(STORIES):
         row, col = divmod(index, COLS)
         x0 = int(round(GRID_LEFT + col * cell_w))
         y0 = int(round(GRID_TOP + row * cell_h))
 
         cx = x0 + 8
-        cy = y0 + 6
+        cy = y0 + 4
         date_color = ACCENT if story["date"].startswith("4") else BLUE
         cx += _chip(draw, cx, cy, story["date"], chip_font, date_color, WHITE) + CHIP_GAP
         cx += _chip(draw, cx, cy, story["region"], chip_font, CHIP_BG, CHIP_TEXT) + CHIP_GAP
@@ -222,7 +223,7 @@ def render_to(path="entry.png"):
             draw.text((text_x, text_y + line_index * LINE_H), line, font=body_font, fill=BODY)
 
     draw.text(
-        (CANVAS // 2, 1011),
+        (CANVAS // 2, 1008),
         "make.fun \u00b7 picture of the day \u00b7 4 December 2026",
         font=footer_font,
         fill=MUTED,
